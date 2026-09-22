@@ -1,0 +1,28 @@
+CONTRACTOROS/
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── context/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   └── package.json
+│
+└── backend/
+    ├── api/
+    │   ├── config/
+    │   ├── auth/
+    │   ├── contracts/
+    │   ├── vehicles/
+    │   ├── drivers/
+    │   ├── trips/
+    │   ├── fuel/
+    │   ├── expenses/
+    │   ├── maintenance/
+    │   ├── salary/
+    │   └── reports/
+    │
+    └── uploads/

@@ -1,0 +1,47 @@
+                    CONTRACTOROS
+                         │
+                    Login Page
+                         │
+                  email + password
+                         │
+                    login.php
+                         │
+                 Verify credentials
+                         │
+                 ┌───────┴────────┐
+                 │                │
+              ADMIN            USER
+                 │                │
+          Admin Dashboard    User Dashboard
+                 │                │
+          Full permissions   Limited permissions
+
+
+
+
+
+
+
+
+
+          Login.jsx
+   ↓
+POST login.php
+   ↓
+Check email + password
+   ↓
+Check status = active
+   ↓
+Return user + authentication token
+   ↓
+AuthContext
+   ↓
+Store logged-in user
+   ↓
+ProtectedRoute
+   ↓
+Check role
+   ↓
+┌────────────┬────────────┬──────────────┬─────────┐
+│   ADMIN    │   MANAGER  │  ACCOUNTANT  │ DRIVER  │
+└────────────┴────────────┴──────────────┴─────────┘

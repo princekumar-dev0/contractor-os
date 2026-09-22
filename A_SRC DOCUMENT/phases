@@ -1,0 +1,389 @@
+Where ContractorOS stands
+
+Your current system already has the major management modules:
+
+✅ Authentication / Login
+✅ Company registration
+✅ Dashboard
+✅ Contracts
+✅ Vehicles
+✅ Drivers
+✅ Driver Attendance
+✅ Trips
+✅ Fuel
+✅ Expenses
+✅ Maintenance
+✅ Salaries
+✅ Reports
+✅ Logout / Current User
+✅ PHP + MySQL backend
+✅ React/Vite frontend
+✅ API service layer
+✅ CRUD operations
+
+And the important recent problem:
+
+401 Unauthorized while Expenses was directly fetching contracts.
+
+That was an authentication/API consistency issue, not an Expenses UI problem. Since you've now checked the console and the modules are no longer producing errors, that's a good point to stop changing individual pages.
+
+🔥 What we should do NEXT
+
+I recommend this order:
+
+PHASE 1 — Authentication audit 🔐
+
+Before adding anything else, verify:
+
+Login
+   ↓
+Session/Cookie
+   ↓
+ProtectedRoute
+   ↓
+React App
+   ↓
+API request
+   ↓
+PHP authentication check
+   ↓
+Database
+
+We need to make sure:
+
+Login creates the session correctly
+credentials: "include" works everywhere
+/me.php correctly identifies the logged-in user
+Refreshing the browser does NOT randomly log you out
+Opening a protected URL directly doesn't bypass authentication
+Logout destroys the session
+Unauthenticated API calls return 401
+Authenticated API calls return 200
+
+This is more important than UI improvements.
+
+PHASE 2 — API consistency
+
+Your api.js should become the single source of truth.
+
+Right now, your Expenses.jsx was doing things like:
+
+fetch(CONTRACTS_URL)
+
+while your project already has:
+
+getContracts()
+
+That's exactly the kind of duplication we should eliminate.
+
+The architecture should become:
+
+Expenses.jsx
+     ↓
+getExpenses()
+getVehicles()
+getContracts()
+     ↓
+api.js
+     ↓
+PHP API
+
+Not:
+
+Expenses.jsx
+     ↓
+direct fetch()
+     ↓
+PHP
+
+We'll eventually audit every JSX module and remove unnecessary direct API calls.
+
+PHASE 3 — CRUD testing
+
+Then test every module systematically.
+
+For example:
+
+Contracts
+Create
+ ↓
+Database
+ ↓
+List
+ ↓
+Edit
+ ↓
+Database updated
+ ↓
+Delete
+ ↓
+Database deleted
+
+Do the same for:
+
+Vehicles
+Drivers
+Attendance
+Trips
+Fuel
+Expenses
+Maintenance
+Salaries
+
+We should test both:
+
+Frontend → API → Database
+
+and
+
+Database → API → Frontend
+
+PHASE 4 — Database relationships
+
+This is particularly important for ContractorOS.
+
+Your data is interconnected.
+
+For example:
+
+COMPANY
+   │
+   ├── Users
+   │
+   ├── Vehicles
+   │      │
+   │      ├── Drivers
+   │      ├── Trips
+   │      ├── Fuel
+   │      ├── Maintenance
+   │      └── Expenses
+   │
+   ├── Contracts
+   │      │
+   │      ├── Trips
+   │      └── Expenses
+   │
+   └── Salaries
+
+We need to verify foreign keys and make sure deleting something doesn't accidentally break related records.
+
+For example:
+
+What happens if you delete a vehicle that has 50 fuel records?
+
+We need a deliberate answer:
+
+prevent deletion,
+cascade,
+soft delete,
+or mark inactive.
+
+For a real management system, soft delete/inactive is often safer.
+
+PHASE 5 — Dashboard
+
+Once the data is reliable, make the Dashboard actually useful.
+
+It should eventually show things like:
+
+┌──────────────────────────────────────┐
+│ Vehicles          Drivers            │
+│     24               18              │
+├──────────────────────────────────────┤
+│ Active Contracts   Total Expenses    │
+│     12              ₹2,45,000        │
+├──────────────────────────────────────┤
+│ Pending Expenses   Maintenance       │
+│     ₹35,000         ₹52,000           │
+└──────────────────────────────────────┘
+
+Then:
+
+Charts
+Monthly expenses
+Fuel expenditure
+Maintenance expenditure
+Trip revenue/cost
+Salary expenditure
+
+This is where ContractorOS starts feeling like an actual business application rather than a collection of CRUD pages.
+
+PHASE 6 — Reports
+
+Your existing:
+
+/reports/summary.php
+
+can become a proper reporting system.
+
+Eventually:
+
+Reports
+ ├── Expense Report
+ ├── Fuel Report
+ ├── Trip Report
+ ├── Maintenance Report
+ ├── Salary Report
+ ├── Driver Attendance Report
+ └── Contract Report
+
+With:
+
+Date range
+Vehicle
+Driver
+Contract
+Category
+Status
+
+And eventually:
+
+Export PDF / Excel / CSV
+
+PHASE 7 — Role-based access 🔒
+
+This is another major thing.
+
+We should have something like:
+
+ADMIN
+  ↓
+Everything
+
+MANAGER
+  ↓
+Contracts
+Vehicles
+Drivers
+Trips
+Expenses
+Reports
+
+ACCOUNTANT
+  ↓
+Expenses
+Fuel
+Salaries
+Reports
+
+DRIVER
+  ↓
+Own attendance
+Own trips
+Limited information
+
+And this must be enforced on the PHP backend, not just hidden in React.
+
+For example, hiding:
+
+<button>Delete</button>
+
+is NOT security.
+
+Someone could still call:
+
+DELETE /expenses/delete.php
+
+directly.
+
+The PHP API must verify the user's role.
+
+PHASE 8 — Validation & security
+
+After functionality works, we'll harden the backend.
+
+We should audit:
+
+SQL
+
+Make sure everything uses:
+
+$stmt = $pdo->prepare(...);
+
+rather than unsafe SQL concatenation.
+
+Authentication
+
+Use:
+
+password_hash()
+password_verify()
+Sessions
+
+Check:
+
+session handling
+session fixation
+cookie settings
+expiration
+Input validation
+
+For example:
+
+amount > 0
+vehicle_id exists
+contract_id exists
+date valid
+status allowed
+Authorization
+
+Every protected endpoint should verify:
+
+Is user logged in?
+        ↓
+Which company?
+        ↓
+Which role?
+        ↓
+Is this user allowed to access this record?
+PHASE 9 — Multi-company isolation
+
+This is very important for ContractorOS because you have company registration.
+
+Suppose:
+
+Company A
+   Vehicles: 1,2,3
+
+Company B
+   Vehicles: 4,5,6
+
+Company A must NEVER receive Company B's data.
+
+So API queries should eventually behave conceptually like:
+
+SELECT *
+FROM vehicles
+WHERE company_id = :company_id;
+
+not simply:
+
+SELECT *
+FROM vehicles;
+
+This is one of the biggest things I'd verify before calling ContractorOS production-ready.
+
+PHASE 10 — UI/UX polish
+
+Only after the backend is solid.
+
+Then we'll improve:
+
+Loading states
+Empty states
+Error messages
+Confirmation dialogs
+Toast notifications
+Mobile responsiveness
+Tables
+Forms
+Modal design
+Sidebar
+Navbar
+Dashboard
+Consistent buttons
+Consistent colors
+Icons
+Pagination
+Search
+Filters
