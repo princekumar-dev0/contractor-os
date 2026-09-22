@@ -141,3 +141,13 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+
+# PHP / Composer
+vendor/
+
+# PHP local logs
+*.log
+
+# Local XAMPP / development files
+xampp/
